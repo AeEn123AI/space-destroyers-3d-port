@@ -33,6 +33,9 @@ keyboard: X += (R-L)*10f, Y += (U-D)*10f. mouse: v=(Target-pos)/10 clamped +-10,
 speed += round((E-Q)*10*f)/50, clamp [5,80], start 60.
 Cursor: on press => mouse mode, show dots, show Pause button ("Mobile detected"); remember mouse+Target;
 while held Target=old+(mouse-oldmouse)*3; release with |d|<10 both axes => Shoot!=true.
+PORT (2026-11-26): tap = release within 40 units of the press point OR touch shorter than 0.35 s (resistive 3DS
+screens almost never met |d|<10). 3DS bridges up to 2 frames of lost touch contact. SELECT (3DS), MINUS (Wii U),
+pad Back (PC) do nothing in game.
 Any WASD/arrow => keyboard mode, Target=pos, hide dots, hide pause button ("PC detected").
 Dots: IDs 1..8 and 10, Dot costume 10% size, ghost 90, at ((Target-pos)/10)*ID/5. Start game: Target=0, dots visible.
 ## Title (Title broadcast)
@@ -85,3 +88,11 @@ only the left eye is drawn, normal colours. Saved as a 4th int in records.txt ("
 old 3-field files load as off, old builds ignore the extra field. PC build unchanged (no stereo).
 Screenshot note: right after a shot the bullet is still fading in (ghost 100->0 over 0.33 s), so planets behind it
 show through and it can look two-tone in one eye. That happens with the option off too (same in both eyes then).
+
+## Wii U backend (src/wiiu/main_wiiu.c, merged 2026-11-26)
+SDL2 renderer (wiiu-sdl2 on GX2) with SDL_RenderGeometry batches; one 1920x1080 (or 1280x720) window that SDL shows on
+the TV and the GamePad. Costumes use the wiiu_* fields (rendered at 3 px per stage unit); bullet + power-up use the
+3DS-style white base + yellow mask, tinted per vertex, so the Scratch colour effect is exact. Manual mip chains (one
+SDL_Texture per level). HOME / ProcUI is owned by SDL: the game pauses + saves on SDL_APP_WILLENTERBACKGROUND, stops
+drawing until DIDENTERFOREGROUND and exits on SDL_QUIT. Touch release is debounced by one frame. Assets: fs:/vol/content/
+(.wuhb) else sd:/wiiu/apps/space_destroyer/content/ (.rpx).
