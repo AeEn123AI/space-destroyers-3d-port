@@ -474,7 +474,9 @@ int main(int argc, char **argv) {
                 if (!pad) pad = SDL_GameControllerFromInstanceID(e.cbutton.which);
                 switch (e.cbutton.button) {
                 case SDL_CONTROLLER_BUTTON_START: in.pause_pressed = 1; break;
-                case SDL_CONTROLLER_BUTTON_BACK: in.quit_pressed = 1; break;
+                case SDL_CONTROLLER_BUTTON_BACK:   /* like the 3DS SELECT: nothing in game (sits next to START) */
+                    if (game_view()->state != GS_PLAYING) in.quit_pressed = 1;
+                    break;
                 case SDL_CONTROLLER_BUTTON_A: in.confirm_pressed = 1; break;
                 case SDL_CONTROLLER_BUTTON_B: in.back_pressed = 1; break;
                 case SDL_CONTROLLER_BUTTON_Y: in.music_key_pressed = 1; break;

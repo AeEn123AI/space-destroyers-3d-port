@@ -19,6 +19,13 @@
 
 /* Stars sprite costume numbers (Scratch order) */
 enum { SC_STAR01 = 1, SC_STAR1, SC_STAR001, SC_EARTH, SC_PLANET2, SC_POWERUP, SC_BULLET };
+/* tap-to-shoot on release (stage units / seconds); Scratch used 10 units and no time rule */
+#ifndef TAP_SLOP
+#define TAP_SLOP 40.0f
+#endif
+#ifndef TAP_MAX_S
+#define TAP_MAX_S 0.35
+#endif
 static const int sc_to_co[8] = { 0, CO_STAR01, CO_STAR1, CO_STAR001, CO_EARTH, CO_PLANET2, CO_POWERUP, CO_BULLET };
 
 typedef struct { float x, y, z, hue, age; int c; } Obj;
@@ -48,6 +55,7 @@ static struct {
     int paused, hard, player_music, music_flag;
     int shoot_flag, control_mouse, dots_shown, pause_btn_shown;
     float target_x, target_y, old_mx, old_my, old_tx, old_ty;
+    double press_t;            /* game_time of the last steering press (tap detection) */
     int was_down, shoot_key, hard_ticks, first_title_music;
     double wr_timer, wr_score;
     int wr_t_beaten, wr_s_beaten;
@@ -490,6 +498,7 @@ static void update_playing(double dt, float f, const GameInput *in) {
         G.control_mouse = 1; G.dots_shown = 1; G.pause_btn_shown = 1;
         G.old_mx = in->mouse_x; G.old_my = in->mouse_y;
         G.old_tx = G.target_x; G.old_ty = G.target_y;
+        G.press_t = G.game_time;
         G.was_down = 2;               /* dragging */
     }
     if (G.was_down == 2) {
@@ -498,7 +507,10 @@ static void update_playing(double dt, float f, const GameInput *in) {
             G.target_y = G.old_ty + (in->mouse_y - G.old_my) * 3;
         } else {
             float dx = in->mouse_x - G.old_mx, dy = in->mouse_y - G.old_my;
-            if (dx < 10 && dx > -10 && dy < 10 && dy > -10) G.shoot_flag = 1;
+            /* Scratch: |d| < 10. Port: generous for touch screens (resistive jitter): any short
+               touch, or a release near the press point, is a tap. */
+            if ((dx < TAP_SLOP && dx > -TAP_SLOP && dy < TAP_SLOP && dy > -TAP_SLOP) ||
+                G.game_time - G.press_t < TAP_MAX_S) G.shoot_flag = 1;
         }
     }
     if (!(G.was_down == 2 && in->mouse_down)) G.was_down = in->mouse_down ? 1 : 0;

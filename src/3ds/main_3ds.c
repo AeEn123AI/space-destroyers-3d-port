@@ -327,7 +327,7 @@ static void draw_bottom(void) {
     }
     if (v->paused) {
         text_c(&fnt_big, "Game Paused", BOT_W / 2, 30, COL_YELLOW);
-        text_c(&fnt_pixel, "START to resume, SELECT to quit", BOT_W / 2, 66, COL_YELLOW);
+        text_c(&fnt_pixel, "START to resume", BOT_W / 2, 66, COL_YELLOW);
         button_box(r_resume, "Resume", 0, COL_WHITE);
         button_box(r_quit, "Quit to title", 0, COL_WHITE);
         draw_toggle(r_shim_pause, "3D colour shimmer", shimmer);
@@ -457,13 +457,18 @@ int main(void) {
 
     u64 last = svcGetSystemTick();
     int nav_boot = 1;
-    int touch_was = 0, touch_btn = -1, touch_on_ui = 0, touch_shim = 0, last_tx = 0, last_ty = 0;
+    int touch_up_frames = 99, touch_was = 0, touch_btn = -1, touch_on_ui = 0, touch_shim = 0, last_tx = 0, last_ty = 0;
     double autotest_t = 0;
     while (aptMainLoop()) {
         hidScanInput();
         u32 kd = hidKeysDown(), kh = hidKeysHeld();
         touchPosition tp; hidTouchRead(&tp);
-        int touching = (kh & KEY_TOUCH) != 0;
+        /* debounce: the resistive panel can drop out for a sample mid-touch, which read as a
+           release + new press (a stray tap or a restarted drag). Up to 2 missing frames are
+           bridged; the release is reported on the 3rd frame without contact. */
+        if (kh & KEY_TOUCH) touch_up_frames = 0; else if (touch_up_frames < 99) touch_up_frames++;
+        int touch_raw = (kh & KEY_TOUCH) != 0;
+        int touching = touch_up_frames < 3;
         circlePosition cp; hidCircleRead(&cp);
         const GameView *v = game_view();
         GameInput in; memset(&in, 0, sizeof in);
@@ -481,7 +486,9 @@ int main(void) {
         in.egg_b = !!(kh & KEY_B); in.egg_a = !!(kh & KEY_A);
         in.egg_up_pressed = !!(kd & KEY_DUP);
         in.pause_pressed = !!(kd & KEY_START) && !on_title;
-        in.quit_pressed = !!(kd & KEY_SELECT);
+        /* SELECT does nothing in game (paused or not): it was too easy to hit instead of START.
+           It still exits from the title and skips the game-over / easter egg sequences. */
+        in.quit_pressed = !!(kd & KEY_SELECT) && v->state != GS_PLAYING;
         in.back_pressed = !!(kd & KEY_B);
         in.music_key_pressed = !!(kd & KEY_X);
         in.nav_left = !!(kd & (KEY_DLEFT | KEY_CPAD_LEFT)); in.nav_right = !!(kd & (KEY_DRIGHT | KEY_CPAD_RIGHT));
@@ -495,7 +502,7 @@ int main(void) {
 
         /* touch */
         /* the touch position reads (0,0) once released: keep the last touched point */
-        if (touching) { last_tx = tp.px; last_ty = tp.py; }
+        if (touch_raw) { last_tx = tp.px; last_ty = tp.py; }
         int tx = last_tx, ty = last_ty;
         if (touching && !touch_was) {
             touch_on_ui = 0; touch_btn = -1; touch_shim = 0;
