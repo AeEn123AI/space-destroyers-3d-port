@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Space Destroyer</name>
+  <coder>AeEn123</coder>
+  <version>1.0</version>
+  <release_date>20261126000000</release_date>
+  <short_description>Space Destroyers 3D, ported from Scratch</short_description>
+  <long_description>Fly through space, shoot the planets before they hit you and collect ammo.
+GamePad: stick/D-pad move, A shoot, L/ZL slower, R/ZR faster, + pause. Touch: drag to steer, tap to shoot.</long_description>
+</app>
